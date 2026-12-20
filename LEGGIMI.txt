@@ -1,0 +1,29 @@
+# App Piano inclinato
+
+Questa cartella contiene la versione installabile (PWA) della simulazione.
+
+## Installazione su Windows
+1. Pubblica questa cartella su un hosting HTTPS (ad esempio GitHub Pages).
+2. Apri l'indirizzo pubblicato con Google Chrome o Microsoft Edge.
+3. Seleziona l'icona **Installa** nella barra degli indirizzi oppure menu ⋮ → **Installa Piano inclinato**.
+4. L'app comparirà nel menu Start e potrai fissarla alla barra delle applicazioni.
+
+## Installazione su Redmi Note 10 (Android)
+1. Pubblica questa cartella su un hosting HTTPS.
+2. Apri l'indirizzo con Chrome sul telefono.
+3. Tocca ⋮ → **Installa app** oppure **Aggiungi a schermata Home**.
+4. Conferma. L'icona apparirà nella schermata principale.
+
+## Pubblicazione HTTPS
+Per l'installazione PWA il sito deve essere servito tramite HTTPS (oppure localhost).
+Una modalità gratuita è GitHub Pages:
+1. Crea un repository GitHub.
+2. Carica tutti i file e la cartella `icons` mantenendo la struttura.
+3. In Settings → Pages, abilita la pubblicazione dal branch principale e dalla cartella root.
+4. Attendi la pubblicazione e apri l'indirizzo HTTPS generato.
+
+## Uso offline
+Dopo aver aperto l'app una prima volta mentre sei online, il service worker memorizza i file essenziali.
+I font esterni possono non essere disponibili offline; la simulazione resta utilizzabile con i font di sistema.
+
+Nota: questa è una PWA, non un file APK o un programma EXE autonomo. La stessa app funziona su Windows e Android tramite browser compatibili.

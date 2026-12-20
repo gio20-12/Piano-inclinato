@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Caduta dei gravi e piano inclinato</title>
+<meta name="claude:search" content="Simulazione di fisica in italiano, in formato orizzontale: una sfera piena viene lasciata cadere sull’inizio di un piano inclinato che si ruota trascinandone l’estremità, rotola, esce dal piano, vola, rimbalza sul pavimento e sul muro e torna indietro. Con grafici di accelerazione, caduta, velocità e un grafico a parte dei tempi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eceff3;--card:#ffffff;--ink:#18212b;--accent:#17806f;--on:#ffffff;--muted:#5a6773;--line:#d3dae1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1217;--card:#161e26;--ink:#e7edf2;--accent:#46d1c0;--on:#08201c;--muted:#9aa8b5;--line:#2a3642}}
+:root[data-theme="dark"]{--bg:#0d1217;--card:#161e26;--ink:#e7edf2;--accent:#46d1c0;--on:#08201c;--muted:#9aa8b5;--line:#2a3642}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px;min-height:100vh}
+.card{background:#101a22;border-radius:16px;overflow:hidden;width:100%;max-width:960px;box-shadow:0 10px 30px rgba(10,20,30,.28),0 0 0 1px rgba(255,255,255,.06)}
+.card canvas{display:block;width:100%;height:auto;aspect-ratio:960/540;touch-action:none}
+.card.tm{background:var(--card);padding:12px 16px 6px;box-sizing:border-box;border:1px solid var(--line);box-shadow:none}
+.card.tm h3{margin:0 0 6px;font-size:1rem}
+.card.tm canvas{aspect-ratio:960/250;touch-action:auto}
+#cap{min-height:2.6em;font-size:1.02rem;text-align:center;max-width:960px}
+.ctl{width:100%;max-width:960px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 22px;background:var(--card);border-radius:16px;padding:16px;box-sizing:border-box;border:1px solid var(--line)}
+.ctl label{display:flex;flex-direction:column;gap:5px;font-size:.96rem}
+.ctl label span{display:flex;justify-content:space-between}
+.ctl output{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button,select{font:inherit;font-weight:500;padding:9px 18px;border-radius:999px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
+select{background:var(--card);padding:9px 12px}
+button:first-child{background:var(--accent);color:var(--on)}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h2.gt{width:100%;max-width:960px;margin:6px 0 -4px;font-size:1.1rem}
+.charts{width:100%;max-width:960px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.gh{grid-column:1/-1;font-weight:600;font-size:.92rem;color:var(--muted);margin-top:6px}
+.ch{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 6px;box-sizing:border-box}
+.ch h3{margin:0 0 4px;font-size:.86rem;font-weight:600}
+.ch canvas{width:100%;height:auto;aspect-ratio:250/170}
+</style>
+
+<meta name="theme-color" content="#101a22">
+<meta name="description" content="Simulazione interattiva di caduta dei gravi e piano inclinato, con controlli touch e grafici.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+</head>
+<body>
+<div class="card"><canvas id="c" tabindex="0" aria-label="Animazione: clicca la sfera per lasciarla cadere; trascina la sfera in verticale per regolare la distanza dal piano, il perno per cambiare l’altezza e l’estremità libera per modificare lunghezza e inclinazione."></canvas></div>
+<div id="cap" aria-live="polite"></div>
+<div class="row"><button id="pp">Pausa</button><button id="rs">Ricomincia</button><select id="sp" aria-label="Velocità del tempo"><option value="1">Tempo reale</option><option value="0.25">Rallentatore ¼</option><option value="0.1">Rallentatore 1/10</option></select></div>
+<div class="card tm"><h3>Tempi</h3><canvas id="tc"></canvas></div>
+<div class="ctl">
+<label><span>Inclinazione del piano <output id="o_a"></output></span><input id="a" type="range" min="0" max="90" step="1" value="20"></label>
+<label><span>Lunghezza del piano <output id="o_l"></output></span><input id="l" type="range" min="50" max="300" step="1" value="200"></label>
+<label><span>Altezza della cerniera dal pavimento <output id="o_hc"></output></span><input id="hc" type="range" min="40" max="200" step="1" value="150"></label>
+<label><span>Altezza di caduta <output id="o_dh"></output></span><input id="dh" type="range" min="5" max="200" step="1" value="60"></label>
+</div>
+<h2 class="gt">Grafici</h2>
+<div id="charts" class="charts"></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),tcv=$('tc'),tx=tcv.getContext('2d'),cap=$('cap'),pp=$('pp');
+const dpr=Math.min(window.devicePixelRatio||1,2),W=960,H=540,TH=250;
+cv.width=W*dpr;cv.height=H*dpr;tcv.width=W*dpr;tcv.height=TH*dpr;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SC=2,G=9.81*SC*100,Yf=500,PX=100,PXp=PX-26,R=12,PH=14,Crr=.012,EF=.55,EW=.7,DT=1/240;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),fx=(v,d)=>v.toFixed(d).replace('.',',');
+let ang=20,a=0,PL=400,PY=200,len=200,hc=150,dh=60,maxA=90,maxDh=100,CX=0,YC=0,Y0=0,kf=5/7,acc=0;
+let Xs=[],Ys=[],Rs=[],Vs=[],N=1,Tend=1,ev={},mode='ready',u=0,tm=0,last=null,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setup(){
+  len=+$('l').value;PL=len*SC;
+  const room=3*R+6,minHc=Math.ceil((room+PL*Math.sin(0))/SC);
+  hc=cl(+$('hc').value,minHc,200);PY=Yf-hc*SC;
+  maxA=Math.min(90,Math.floor(Math.asin(cl((Yf-room-PY)/PL,0,1))*180/Math.PI));
+  ang=cl(+$('a').value,0,maxA);a=ang*Math.PI/180;kf=ang>=90?1:5/7;
+  YC=PY-R*Math.cos(a);CX=PX+R*Math.sin(a);
+  maxDh=Math.floor((YC-30)/SC);dh=cl(+$('dh').value,5,maxDh);Y0=YC-dh*SC;
+  $('a').max=maxA;$('a').value=ang;$('hc').min=minHc;$('hc').value=hc;$('dh').max=maxDh;$('dh').value=dh;
+  $('o_a').textContent=ang+'°';$('o_l').textContent=len+' cm';$('o_hc').textContent=hc+' cm';$('o_dh').textContent=dh+' cm';
+  sim();mode='ready';u=0;
+}
+function sim(){
+  const sn=Math.sin(a),cs=Math.cos(a);acc=ang>=90?G:Math.max(0,kf*G*(sn-Crr*cs));
+  Xs=[CX];Ys=[Y0];Rs=[0];Vs=[0];ev={land:null,leave:null,floor:null,wall:null,rest:null,v0:0};
+  let ph=0,x=CX,y=Y0,vx=0,vy=0,rot=0,s=0,vs=0,onF=false,restN=0,t=0;
+  const xl=PXp+6+R,xr=W-14-R;
+  for(let n=1;n<=DT**-1*70;n++){
+    t=n*DT;let v=0;
+    if(ph===0){vy+=G*DT;y+=vy*DT;if(y>=YC){y=YC;ev.land=t;vs=kf*vy*sn;ev.v0=vs;ph=1;s=0}v=vy}
+    else if(ph===1){vs+=acc*DT;s+=vs*DT;rot+=vs/R*DT;x=PX+s*cs+R*sn;y=PY+s*sn-R*cs;v=vs;if(s>=PL){ev.leave=t;ph=2;vx=vs*cs;vy=vs*sn}}
+    else{
+      if(onF){vy=0;y=Yf-R;const d=(5/7)*Crr*G*DT;vx=Math.abs(vx)<=d?0:vx-Math.sign(vx)*d;x+=vx*DT}
+      else{vy+=G*DT;x+=vx*DT;y+=vy*DT}
+      rot+=vx/R*DT;
+      if(!onF&&y>=Yf-R&&vy>0){y=Yf-R;if(ev.floor==null)ev.floor=t;if(vy>60)vy=-EF*vy;else{vy=0;onF=true}}
+      if(x>=xr&&vx>0){x=xr;vx=-EW*vx;if(ev.wall==null)ev.wall=t}
+      if(x<=xl&&vx<0&&y+R>PY-8){x=xl;vx=-EW*vx;if(ev.wall==null)ev.wall=t}
+      v=Math.hypot(vx,vy);
+      if(onF&&vx===0){if(++restN>240){Xs.push(x);Ys.push(y);Rs.push(rot);Vs.push(0);ev.rest=t-1;break}}else restN=0;
+    }
+    Xs.push(x);Ys.push(y);Rs.push(rot);Vs.push(v);
+  }
+  N=Xs.length;Tend=(N-1)*DT;if(ev.rest==null)ev.rest=Tend;
+  if(ev.leave==null)ev.leave=Tend;if(ev.floor==null)ev.floor=Tend;if(ev.wall==null)ev.wall=ev.rest;
+}
+function sh(c,b,o){ctx.shadowColor=c;ctx.shadowBlur=b;ctx.shadowOffsetY=o||0;ctx.shadowOffsetX=(o||0)*.7}
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+function backdrop(){
+  let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f1a22');g.addColorStop(1,'#25383f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.035)';ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=150){ctx.moveTo(x,0);ctx.lineTo(x,Yf)}ctx.stroke();
+  g=ctx.createRadialGradient(330,230,10,330,230,560);g.addColorStop(0,'rgba(255,214,150,.2)');g.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const[x,w]of[[420,90],[560,50],[700,70]]){g=ctx.createLinearGradient(0,0,0,Yf);g.addColorStop(0,'rgba(255,235,200,.08)');g.addColorStop(1,'rgba(255,235,200,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+w,0);ctx.lineTo(x+w-220,Yf);ctx.lineTo(x-220,Yf);ctx.fill()}
+  for(let i=0;i<30;i++){const x=(i*83.7)%W+8*Math.sin(tm*.3+i),y=(i*131.9+tm*(4+i%5))%Yf;ctx.fillStyle='rgba(255,235,200,'+(.12+.1*Math.sin(tm+i))+')';ctx.beginPath();ctx.arc(x,y,1+(i%3)*.4,0,7);ctx.fill()}
+  ctx.font='500 10px "IBM Plex Mono",ui-monospace,monospace';ctx.fillStyle='rgba(255,255,255,.55)';ctx.strokeStyle='rgba(255,255,255,.35)';ctx.textAlign='left';
+  ctx.beginPath();ctx.moveTo(8,16);ctx.lineTo(8,Yf);ctx.stroke();
+  for(let c=0;Yf-c*SC>=18;c+=10){const y=Yf-c*SC;ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(c%50===0?20:14,y);ctx.stroke();if(c%50===0)ctx.fillText(String(c),23,y+3)}
+  ctx.fillText('cm',8,30);
+  g=ctx.createRadialGradient(W/2,Yf/2,200,W/2,Yf/2,720);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g=ctx.createLinearGradient(0,Yf,0,H);g.addColorStop(0,'#3d322a');g.addColorStop(1,'#14100e');ctx.fillStyle=g;ctx.fillRect(0,Yf,W,H-Yf);
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();for(let x=-40;x<W;x+=110){ctx.moveTo(x,Yf);ctx.lineTo(x-24,H)}ctx.stroke();
+  g=ctx.createLinearGradient(0,Yf,0,Yf+16);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,Yf,W,16);
+  ctx.fillStyle='#0c1217';ctx.fillRect(0,0,W,14);ctx.fillStyle='#3c4b57';ctx.fillRect(0,13,W,2);
+  g=ctx.createLinearGradient(W-14,0,W,0);g.addColorStop(0,'#3a4651');g.addColorStop(1,'#151c22');ctx.fillStyle=g;ctx.fillRect(W-14,0,14,Yf);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(W-14,0,1.5,Yf);
+}
+function post(){
+  let g=ctx.createLinearGradient(PXp-6,0,PXp+6,0);g.addColorStop(0,'#55616e');g.addColorStop(.4,'#d5dde5');g.addColorStop(1,'#46515d');
+  ctx.save();sh('rgba(0,0,0,.4)',10,4);ctx.fillStyle=g;ctx.fillRect(PXp-6,PY-26,12,Yf-PY+26);ctx.fillRect(PXp-26,Yf-8,52,8);ctx.fillRect(PXp+6,PY-8,PX-PXp-6,16);
+  ctx.fillStyle='#c9d2db';ctx.fillRect(PXp-9,PY-15,18,30);ctx.restore();
+  ctx.fillStyle='#2b343c';for(const x of[PXp-19,PXp+19]){ctx.beginPath();ctx.arc(x,Yf-4,2.2,0,7);ctx.fill()}
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(PXp-9,PY-15,18,1.5);ctx.fillRect(PXp-9,PY+13.5,18,1.5);
+}
+function holder(){
+  const yb=Y0-R-12;let g=ctx.createLinearGradient(CX-3,0,CX+3,0);g.addColorStop(0,'#6b7886');g.addColorStop(.5,'#dbe2e9');g.addColorStop(1,'#56616e');
+  ctx.save();sh('rgba(0,0,0,.4)',6,3);ctx.fillStyle=g;ctx.fillRect(CX-3,14,6,yb-14);ctx.fillStyle='#8d99a6';ctx.fillRect(CX-16,yb,32,12);ctx.restore();
+  ctx.fillStyle='#2e3842';ctx.fillRect(CX-16,yb+7,32,2);ctx.fillStyle='#e8eef3';ctx.fillRect(CX-16,yb,32,1.5);
+}
+function plank(){
+  ctx.save();ctx.translate(PX,PY);ctx.rotate(a);
+  ctx.save();sh('rgba(0,0,0,.45)',14,8);ctx.fillStyle='#b98443';ctx.fillRect(0,0,PL,PH);ctx.restore();
+  let g=ctx.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#ecc78a');g.addColorStop(.5,'#cf9a52');g.addColorStop(1,'#a06f33');ctx.fillStyle=g;ctx.fillRect(0,0,PL,PH);
+  ctx.strokeStyle='rgba(90,55,15,.18)';ctx.lineWidth=1;for(const f of[.3,.5,.72,.88]){const y=PH*f;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=PL;x+=40)ctx.lineTo(x,y+Math.sin(x*.045+f*9)*PH*.04);ctx.stroke()}
+  ctx.fillStyle='rgba(255,245,220,.75)';ctx.fillRect(0,0,PL,1.6);ctx.fillStyle='rgba(60,35,10,.45)';ctx.fillRect(0,PH-1.6,PL,1.6);ctx.fillRect(PL-3,0,3,PH);
+  ctx.save();sh('rgba(0,0,0,.4)',6,2);ctx.beginPath();ctx.arc(PL,PH/2,11,0,7);ctx.fillStyle='#f2a93b';ctx.fill();ctx.restore();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.lineCap='round';ctx.beginPath();ctx.arc(PL,PH/2,5,.3,2.4);ctx.stroke();ctx.beginPath();ctx.arc(PL,PH/2,5,3.45,5.55);ctx.stroke();
+  ctx.restore();
+  g=ctx.createRadialGradient(PX-2,PY-2,1,PX,PY,9);g.addColorStop(0,'#fff0c0');g.addColorStop(.6,'#c8963e');g.addColorStop(1,'#7a5518');
+  ctx.save();sh('rgba(0,0,0,.4)',6,2);ctx.beginPath();ctx.arc(PX,PY,9,0,7);ctx.fillStyle=g;ctx.fill();ctx.restore();ctx.beginPath();ctx.arc(PX,PY,3,0,7);ctx.fillStyle='#5a3f12';ctx.fill();
+}
+function angleMark(){
+  ctx.save();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.setLineDash([4,4]);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(PX,PY);ctx.lineTo(PX+96,PY);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#f2a93b';ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(PX,PY,64,0,a);ctx.stroke();
+  ctx.fillStyle='#f2a93b';ctx.font='600 15px "IBM Plex Mono",ui-monospace,monospace';ctx.textAlign='left';ctx.fillText(ang+'°',PX+78*Math.cos(a/2)-4,PY+78*Math.sin(a/2)+5);ctx.restore();
+}
+function ball(x,y,rot){
+  ctx.save();sh('rgba(0,0,0,.45)',12,6);ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fillStyle='#2f6fd0';ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.clip();
+  let g=ctx.createRadialGradient(-R*.3,-R*.35,R*.05,0,0,R*1.05);g.addColorStop(0,'#c4e3ff');g.addColorStop(.4,'#4a8fe8');g.addColorStop(1,'#0f2f6b');ctx.fillStyle=g;ctx.fillRect(-R,-R,2*R,2*R);
+  ctx.rotate(rot);ctx.fillStyle='rgba(255,255,255,.32)';ctx.fillRect(-R,-R*.13,2*R,R*.26);ctx.beginPath();ctx.arc(R*.6,R*.45,R*.13,0,7);ctx.fillStyle='#f2a93b';ctx.fill();ctx.rotate(-rot);
+  g=ctx.createRadialGradient(-R*.4,-R*.45,0,-R*.4,-R*.45,R*.5);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(-R,-R,2*R,2*R);
+  ctx.restore();ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(8,20,50,.8)';ctx.stroke();
+}
+function frame(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);backdrop();
+  const run=mode==='run',idx=run?Math.min(N-1,Math.floor(u/DT)):0;
+  let bx=CX,by=Y0,br=.6,cp='Trascina la sfera in verticale per regolare la distanza dal piano · trascina il perno per l’altezza · trascina l’estremità per lunghezza e inclinazione · clicca la sfera per avviare';
+  if(run){bx=Xs[idx];by=Ys[idx];br=Rs[idx]+.6;
+    cp=u<ev.land?'Caduta libera: g = 9,81 m/s²':u<ev.leave?(ang>=90?'Piano verticale: la sfera scende lungo la parete, a = g = 9,81 m/s²':ang===0?'Piano orizzontale: la sfera resta ferma sul piano':'Sul piano rotola con a = 5/7·g·sen θ ≈ '+fx(acc/200,2)+' m/s²'):u<ev.floor?'In volo: moto parabolico':u<ev.wall?'Rimbalza e rotola sul pavimento (restituzione '+fx(EF,2)+', resistenza al rotolamento '+fx(Crr*100,1)+'%)':'Urto con il muro: restituzione '+fx(EW,2)+'. La sfera torna indietro e rallenta fino a fermarsi'}
+  post();holder();plank();angleMark();
+  if(run){ctx.save();ctx.strokeStyle='rgba(242,169,59,.55)';ctx.lineWidth=2;ctx.setLineDash([2,6]);ctx.lineCap='round';ctx.beginPath();for(let i=0;i<=idx;i+=8)i?ctx.lineTo(Xs[i],Ys[i]):ctx.moveTo(Xs[i],Ys[i]);ctx.stroke();ctx.restore()}
+  const hh=Math.max(0,Yf-R-by);ctx.fillStyle='rgba(0,0,0,'+.38*cl(1-hh/420,.08,1)+')';ctx.beginPath();ctx.ellipse(bx,Yf+3,R*(1+hh/500),3.5,0,0,7);ctx.fill();
+  ball(bx,by,br);
+  if(cap.textContent!==cp)cap.textContent=cp;
+}
+function tempi(){
+  const t=tx,ink=css('--ink'),mut=css('--muted'),ln=css('--line');t.setTransform(dpr,0,0,dpr,0,0);t.clearRect(0,0,W,TH);
+  const sg=[['Caduta libera',0,ev.land,'#f2a93b'],['Sul piano',ev.land,ev.leave,'#2fb8a5'],['In volo',ev.leave,ev.floor,'#5b9bf0'],['Sul pavimento fino al muro',ev.floor,ev.wall,'#a77bf5']];
+  const mx=Math.max(.01,...sg.map(s=>s[2]-s[1])),el=mode==='run'?u:0,x0=300,bw=450;
+  sg.forEach((s,i)=>{const y=14+i*44,d=s[2]-s[1],p=cl(el-s[1],0,d);
+    t.font='500 17px "IBM Plex Sans",system-ui,sans-serif';t.fillStyle=ink;t.textAlign='left';t.fillText(s[0],4,y+18);
+    t.fillStyle=ln;rr(t,x0,y,bw,26,6);t.fill();t.globalAlpha=.3;t.fillStyle=s[3];rr(t,x0,y,Math.max(4,bw*d/mx),26,6);t.fill();t.globalAlpha=1;
+    if(p>0){t.fillStyle=s[3];rr(t,x0,y,Math.max(4,bw*p/mx),26,6);t.fill()}
+    t.font='600 16px "IBM Plex Mono",ui-monospace,monospace';t.fillStyle=ink;t.textAlign='right';t.fillText(fx(p,2)+' / '+fx(d,2)+' s',W-6,y+19)});
+  t.font='500 16px "IBM Plex Mono",ui-monospace,monospace';t.fillStyle=mut;t.textAlign='left';
+  t.fillText('Tempo trascorso '+fx(el,2)+' s   ·   totale fino alla quiete '+fx(ev.rest,2)+' s',4,TH-12);
+}
+function ballIdx(){return Math.min(N-1,Math.round(u/DT))}
+const K=1,m2=v=>v/200,fE=t=>Vs[Math.min(N-1,Math.round(t/DT))]/200,hE=t=>Math.max(0,(Yf-R-Ys[Math.min(N-1,Math.round(t/DT))])/200);
+const planeT=(th,L)=>{const k=th>=90?1:5/7,sn=Math.sin(th*Math.PI/180),cs=Math.cos(th*Math.PI/180),c=th>=90?G:Math.max(0,k*G*(sn-Crr*cs)),v=k*G*ev.land*sn;return c===0?Infinity:(-v+Math.sqrt(v*v+2*c*L))/c};
+const am=()=>kf*9.81*Math.sin(a),nice=d=>{const p=10**Math.floor(Math.log10(d)),n=d/p;return(n<1.5?1:n<3.5?2:n<7.5?5:10)*p};
+function ticks(lo,hi){const st=nice((hi-lo)/4),r=[];for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)r.push(v);return[r,Math.max(0,-Math.floor(Math.log10(st)+1e-9))]}
+const tF=()=>ev.land,tP=()=>ev.leave-ev.land,eF=()=>mode==='run'?Math.min(u,tF()):0,eP=()=>mode==='run'?cl(u-ev.land,0,tP()):0;
+const SP=[
+ 'Piano inclinato',
+ ['Accelerazione e inclinazione: a ∝ sen θ',()=>({X:[0,1],Y:[0,Math.ceil(kf*9.81)],xl:'sen θ',yl:'a (m/s²)',fn:x=>kf*9.81*x,mk:[Math.sin(a),am()],lab:'a = '+fx(am(),2)+' m/s²'})],
+ ['Accelerazione e angolo (arancione: piccoli angoli)',()=>({X:[0,90],Y:[0,Math.ceil(kf*9.81)],xl:'θ (°)',yl:'a (m/s²)',fn:x=>kf*9.81*Math.sin(x*Math.PI/180),fn2:x=>kf*9.81*x*Math.PI/180,mk:[ang,am()],lab:ang+'°'})],
+ ['Piano: spazio–tempo',()=>{const v=ev.v0/200,c=acc/200,s=t=>v*t+.5*c*t*t;return{X:[0,tP()],Y:[0,s(tP())||1],xl:'t (s)',yl:'s (m)',fn:s,xc:eP()}}],
+ ['Piano: velocità–tempo',()=>{const v=ev.v0/200,c=acc/200;return{X:[0,tP()],Y:[0,v+c*tP()||1],xl:'t (s)',yl:'v (m/s)',fn:t=>v+c*t,xc:eP()}}],
+ 'Caduta dei gravi',
+ ['Caduta: spazio–tempo',()=>{const T=tF()*1.1;return{X:[0,T],Y:[0,.5*9.81*T*T],xl:'t (s)',yl:'h (m)',fn:t=>.5*9.81*t*t,xc:eF()}}],
+ ['Caduta: velocità–tempo',()=>{const T=tF()*1.1;return{X:[0,T],Y:[0,9.81*T],xl:'t (s)',yl:'v (m/s)',fn:t=>9.81*t,xc:eF()}}],
+ 'Moto completo',
+ ['Velocità nel tempo (con rimbalzi e urti)',()=>({X:[0,Tend],Y:[0,Math.max(1,Math.max(...Vs.filter((_,i)=>i%20===0))/200*1.05)],xl:'t (s)',yl:'v (m/s)',fn:fE,n:500,xc:mode==='run'?Math.min(u,Tend):0})],
+ ['Altezza della sfera dal pavimento nel tempo',()=>({X:[0,Tend],Y:[0,Math.max(.5,(Yf-R-Y0)/200*1.05)],xl:'t (s)',yl:'h (m)',fn:hE,n:500,xc:mode==='run'?Math.min(u,Tend):0})],
+ 'Tempi',
+ ['Tempo di caduta e altezza di caduta',()=>({X:[5,maxDh],Y:[0,Math.sqrt(2*maxDh*SC/G)*1.05],xl:'altezza (cm)',yl:'t caduta (s)',fn:x=>Math.sqrt(2*x*SC/G),mk:[dh,tF()],lab:'t = '+fx(tF(),2)+' s'})],
+ ['Tempo sul piano e inclinazione',()=>({X:[5,maxA],Y:[0,planeT(5,PL)*1.05],xl:'θ (°)',yl:'t piano (s)',fn:th=>planeT(th,PL),mk:[ang,tP()],lab:'t = '+fx(tP(),2)+' s'})],
+ ['Tempo sul piano e lunghezza del piano',()=>({X:[50,300],Y:[0,planeT(ang,300*SC)*1.05],xl:'lunghezza (cm)',yl:'t piano (s)',fn:c=>planeT(ang,c*SC),mk:[len,tP()],lab:'t = '+fx(tP(),2)+' s'})]
+].map(it=>{if(typeof it==='string'){const g=document.createElement('div');g.className='gh';g.textContent=it;$('charts').append(g);return null}
+  const[t,f]=it,d=document.createElement('div');d.className='ch';const hh=document.createElement('h3');hh.textContent=t;const c2=document.createElement('canvas');c2.width=500;c2.height=340;d.append(hh,c2);$('charts').append(d);return{cv:c2,f}}).filter(Boolean);
+function drawChart(cv2,s,C){
+  const c=cv2.getContext('2d'),Wc=250,Hc=170,L=44,Rm=12,T=20,B=32;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,Wc,Hc);
+  const[x0,x1]=s.X,[y0,y1]=s.Y,px=x=>L+(x-x0)/((x1-x0)||1)*(Wc-L-Rm),py=y=>Hc-B-(y-y0)/((y1-y0)||1)*(Hc-B-T);
+  c.font='500 9px "IBM Plex Mono",ui-monospace,monospace';c.lineWidth=.7;
+  const[xt,xd]=ticks(x0,x1),[yt,yd]=ticks(y0,y1);
+  c.fillStyle=C.mut;c.strokeStyle=C.line;c.textAlign='center';xt.forEach(v=>{c.beginPath();c.moveTo(px(v),T);c.lineTo(px(v),Hc-B);c.stroke();c.fillText(fx(v,xd),px(v),Hc-B+11)});
+  c.textAlign='right';yt.forEach(v=>{c.beginPath();c.moveTo(L,py(v));c.lineTo(Wc-Rm,py(v));c.stroke();c.fillText(fx(v,yd),L-4,py(v)+3)});
+  c.strokeStyle=C.ink;c.lineWidth=1;c.beginPath();c.moveTo(L,T);c.lineTo(L,Hc-B);c.lineTo(Wc-Rm,Hc-B);c.stroke();
+  const n=s.n||80,curve=(fn,a0,a1)=>{c.beginPath();for(let i=0;i<=n;i++){const x=a0+(a1-a0)*i/n,y=Math.max(y0,Math.min(y1,fn(x)));i?c.lineTo(px(x),py(y)):c.moveTo(px(x),py(y))}c.stroke()};
+  c.setLineDash([3,3]);c.lineWidth=1.2;c.strokeStyle=C.mut;curve(s.fn,x0,x1);
+  if(s.fn2){c.strokeStyle='#e0752f';curve(s.fn2,x0,x1)}c.setLineDash([]);
+  c.strokeStyle=C.acc;c.lineWidth=2.4;c.lineCap='round';
+  let mx,my;
+  if(s.xc!=null){const xc=Math.max(x0,Math.min(x1,s.xc));curve(s.fn,x0,Math.max(x0+1e-6,xc));mx=xc;my=s.fn(xc)}
+  else{c.lineWidth=2;curve(s.fn,x0,x1);mx=s.mk[0];my=s.mk[1]}
+  if(s.mk){c.setLineDash([2,3]);c.lineWidth=.8;c.strokeStyle=C.mut;c.beginPath();c.moveTo(px(mx),py(my));c.lineTo(px(mx),Hc-B);c.moveTo(px(mx),py(my));c.lineTo(L,py(my));c.stroke();c.setLineDash([])}
+  const my2=Math.max(y0,Math.min(y1,my));
+  c.beginPath();c.arc(px(mx),py(my2),4,0,7);c.fillStyle='#f2a93b';c.fill();c.lineWidth=1.5;c.strokeStyle=C.card;c.stroke();
+  c.fillStyle=C.ink;c.textAlign='left';c.fillText(s.yl,4,11);c.textAlign='right';c.fillText(s.xl,Wc-Rm,Hc-4);
+  if(s.lab){c.fillStyle=C.acc;c.textAlign=px(mx)>Wc/2?'right':'left';c.fillText(s.lab,px(mx)+(px(mx)>Wc/2?-8:8),py(my2)-8)}
+}
+function drawCharts(){const C={ink:css('--ink'),mut:css('--muted'),line:css('--line'),acc:css('--accent'),card:css('--card')};SP.forEach(o=>drawChart(o.cv,o.f(),C))}
+function loop(ts){
+  if(last!==null&&!paused){const dt=Math.min(.05,(ts-last)/1000)*(+$('sp').value);if(mode==='run'){u+=dt;if(u>=Tend+2){mode='ready';u=0}}}
+  last=ts;tm=ts/1000;frame();tempi();drawCharts();requestAnimationFrame(loop);
+}
+function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function release(){if(mode==='ready'&&!paused){mode='run';u=0}}
+const onBall=e=>{const[x,y]=pt(e);return mode==='ready'&&Math.hypot(x-CX,y-Y0)<=R+14};
+const onEnd=e=>{const[x,y]=pt(e),ex=PX+PL*Math.cos(a)-PH/2*Math.sin(a),ey=PY+PL*Math.sin(a)+PH/2*Math.cos(a);return Math.hypot(x-ex,y-ey)<=28};
+const onHinge=e=>{const[x,y]=pt(e);return Math.hypot(x-PX,y-PY)<=25};
+let drag=null,ballMoved=false;
+cv.addEventListener('pointerdown',e=>{
+  if(paused)return;
+  if(onBall(e)){drag='ball';ballMoved=false;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';return}
+  if(onHinge(e))drag='hinge';
+  else if(onEnd(e))drag='end';
+  if(drag){cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}
+});
+cv.addEventListener('pointermove',e=>{
+  if(drag){
+    const[x,y]=pt(e);
+    if(drag==='ball'){
+      const dy=Math.abs(y-Y0);
+      if(dy>3)ballMoved=true;
+      if(ballMoved){$('dh').value=cl(Math.round((YC-y)/SC),5,200);setup()}
+    }else if(drag==='hinge'){
+      const minHc=+$('hc').min;
+      $('hc').value=cl((Yf-y)/SC,minHc,200);
+      setup();
+    }else{
+      const dx=x-PX,dy=y-PY;
+      $('l').value=cl(Math.round(Math.hypot(dx,dy)/SC),50,300);
+      $('a').value=cl(Math.round(Math.atan2(dy,dx)*180/Math.PI),0,90);
+      setup();
+    }
+    cv.style.cursor='grabbing';return;
+  }
+  cv.style.cursor=onBall(e)?'ns-resize':(onHinge(e)||onEnd(e))?'grab':'default'
+});
+cv.addEventListener('pointerup',()=>{
+  if(drag==='ball'&&!ballMoved)release();
+  drag=null;ballMoved=false;
+});
+cv.addEventListener('pointercancel',()=>{drag=null;ballMoved=false});
+cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();release()}});
+['a','l','hc','dh'].forEach(id=>$(id).addEventListener('input',setup));
+pp.onclick=()=>{paused=!paused;pp.textContent=paused?'Riprendi':'Pausa'};
+$('rs').onclick=()=>{mode='ready';u=0;paused=false;pp.textContent='Pausa'};
+if(paused)pp.textContent='Riprendi';
+setup();requestAnimationFrame(loop);
+</script>
+
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker non disponibile:", err));
+  });
+}
+</script>
+</body>
+</html>
